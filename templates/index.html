@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pennywise | Expense Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">₹</span><span>Pennywise<small>PERSONAL FINANCE</small></span></a>
+    <div class="status"><span></span> MySQL · Local</div>
+  </header>
+  <main>
+    <section class="hero">
+      <div><p class="eyebrow">YOUR MONEY, IN FOCUS</p><h1>Know where it <em>goes.</em></h1><p class="sub">A clearer picture of your spending, one entry at a time.</p></div>
+      <form class="month-form" method="get"><label for="month">VIEWING MONTH</label><input id="month" name="month" type="month" value="{{ month }}" onchange="this.form.submit()"></form>
+    </section>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="messages">{% for kind,msg in messages %}<div class="flash {{ kind }}">{{ msg }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+    <section class="stats">
+      <article class="stat-card featured"><div class="stat-label">Total spent <span>↗</span></div><div class="stat-number">₹{{ '%.2f'|format(totals.total) }}</div><div class="stat-foot">{{ totals.transaction_count }} transaction{{ '' if totals.transaction_count == 1 else 's' }} this month</div></article>
+      <article class="stat-card"><div class="stat-label">Transactions <span>#</span></div><div class="stat-number">{{ totals.transaction_count }}</div><div class="stat-foot">Recorded this month</div></article>
+      <article class="stat-card"><div class="stat-label">Average expense <span>∅</span></div><div class="stat-number">₹{{ '%.2f'|format(totals.average_amount) }}</div><div class="stat-foot">Per transaction</div></article>
+    </section>
+    <section class="main-grid">
+      <article class="panel add-panel">
+        <div class="panel-title"><div><p class="eyebrow">NEW RECORD</p><h2>Add an expense</h2></div><span class="plus">＋</span></div>
+        <form action="{{ url_for('add_expense') }}" method="post" class="expense-form">
+          <label>Description<input name="description" maxlength="120" placeholder="e.g. Lunch with friends" required></label>
+          <div class="two-col"><label>Amount (₹)<input name="amount" type="number" min="0.01" step="0.01" placeholder="250.00" required></label><label>Date<input name="expense_date" type="date" value="{{ month }}-01" required></label></div>
+          <label>Category<select name="category" required><option value="">Choose a category</option>{% for c in categories %}<option value="{{ c.category }}">{{ c.category }}</option>{% endfor %}</select></label>
+          <label>Merchant <small>OPTIONAL</small><input name="merchant" maxlength="120" placeholder="e.g. Campus cafe"></label>
+          <label>Notes <small>OPTIONAL</small><textarea name="notes" maxlength="500" rows="2" placeholder="Anything worth remembering?"></textarea></label>
+          <button class="primary" type="submit">＋ &nbsp; Save expense</button>
+        </form>
+      </article>
+      <div class="side-stack">
+        <article class="panel breakdown">
+          <div class="panel-title"><div><p class="eyebrow">WHERE IT GOES</p><h2>Spending by category</h2></div></div>
+          {% if breakdown %}{% set max_total = breakdown[0].total %}<div class="bars">{% for item in breakdown %}<div><div class="bar-label"><span>{{ item.category }}</span><strong>₹{{ '%.2f'|format(item.total) }}</strong></div><div class="track"><div class="fill" style="width:{{ item.total / max_total * 100 if max_total else 0 }}%"></div></div></div>{% endfor %}</div>{% else %}<div class="empty-mini"><span>◌</span><p>Your category breakdown will appear here.</p><small>Add an expense to get started.</small></div>{% endif %}
+        </article>
+        <article class="tip"><span>✦</span><div><strong>Small entries, big picture.</strong><p>Record expenses as they happen. Your monthly totals update automatically.</p></div></article>
+      </div>
+    </section>
+    <section class="panel records">
+      <div class="records-heading"><div><p class="eyebrow">YOUR RECORDS</p><h2>Recent transactions</h2></div><span class="count">{{ expenses|length }} shown</span></div>
+      <form class="filters" method="get"><input type="hidden" name="month" value="{{ month }}"><label class="search"><span>⌕</span><input name="q" value="{{ search }}" placeholder="Search description or merchant"></label><select name="category" aria-label="Filter category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.category }}" {% if category == c.category %}selected{% endif %}>{{ c.category }}</option>{% endfor %}</select><button class="secondary" type="submit">Filter</button>{% if search or category %}<a href="{{ url_for('dashboard',month=month) }}">Clear</a>{% endif %}</form>
+      {% if expenses %}<div class="table-wrap"><table><thead><tr><th>Expense</th><th>Category</th><th>Date</th><th>Amount</th><th></th></tr></thead><tbody>{% for e in expenses %}<tr><td><div class="expense-name"><span class="dot dot-{{ loop.index0 % 6 }}"></span><div><strong>{{ e.description }}</strong>{% if e.merchant %}<small>{{ e.merchant }}</small>{% endif %}</div></div></td><td><span class="chip">{{ e.category }}</span></td><td class="date">{{ e.expense_date.strftime('%d %b %Y') }}</td><td class="amount">₹{{ '%.2f'|format(e.amount) }}</td><td><form action="{{ url_for('delete_expense',expense_id=e.id) }}" method="post" onsubmit="return confirm('Delete this expense?')"><button class="delete" title="Delete expense">×</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty"><div>₹</div><h3>No expenses found</h3><p>Try a different month or add your first expense.</p></div>{% endif %}
+    </section>
+    <footer>Made for mindful spending <span>•</span> Stored locally in MySQL</footer>
+  </main>
+</div>
+</body></html>
